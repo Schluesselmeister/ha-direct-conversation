@@ -4,9 +4,17 @@
 [![License](https://img.shields.io/github/license/TheRealPSV/ha-openwebui-conversation.svg?style=flat-square)](LICENSE)
 [![hacs](https://img.shields.io/badge/HACS-default-blue.svg?style=flat-square)](https://hacs.xyz)
 
-# OpenWebUI Conversation
+# Direct Conversation
 
-The OpenWebUI integration adds a conversation agent powered by [OpenWebUI][openwebui] in Home Assistant.
+This integration is based on the HA-OpenWebUI Conversation integration done by TheRealPSV (https://github.com/TheRealPSV/ha-openwebui-conversation). 
+
+It implements a direct conversation with LLM providers like OpenWebUI and AnythingLLM. The main idea is to use e.g. workspace settings of the provider including promps, skills, MCP etc.
+
+## Current state for OpenWebUI (ha-openwebui-conversation):
+
+### Generic
+
+The integration adds a conversation agent powered by [OpenWebUI][openwebui] in Home Assistant.
 
 This conversation agent is unable to control your house. The OpenWebUI conversation agent can be used in automations, but not as a [sentence trigger][sentence-trigger]. If you'd like house control and sentence triggers, Home Assistant's "Prefer handling commands locally" option is recommended: Set the standard Assist engine as your main Assistant, and in the Assistant configuration, under the Conversation Agent, just make sure the "Prefer handling commands locally" option is enabled. This will use Home Assistant triggers by default, and fall back to this integration if a trigger isn't matched.
 
@@ -14,7 +22,7 @@ This conversation agent can search the internet for you, using sentence triggers
 
 You should also take advantage of OpenWebUI's ability to "clone" models; once you create a clone model in OpenWebUI, it will automatically be available to select in the integration's options. Using this integration with base models is not recommended and can cause issues (see the issue [here](https://github.com/TheRealPSV/ha-openwebui-conversation/issues/40)).
 
-## AI Task
+### AI Task
 
 This integration also creates an **AI Task** entity that can generate free text or structured data through OpenWebUI. Home Assistant uses that entity for [AI suggestions][ai-suggestions] (for example, suggesting names and descriptions when saving automations) and for the [`ai_task.generate_data`][ai-task-generate-data] action in automations, scripts, and templates.
 
@@ -26,42 +34,7 @@ After setup:
 
 The AI Task entity uses the same OpenWebUI model configured in the integration options. Image attachments are supported for vision-capable models. Image generation and Decisions / evaluate entities are not supported, because OpenWebUI does not expose those APIs.
 
-## Installation
-
-To install the **OpenWebUI Conversation** integration to your Home Assistant instance, use this My button:
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=therealpsv&repository=ha-openwebui-conversation&category=integration)
-
-#### Manual Installation
-If the above button doesn’t work, you can also perform the following steps manually:
-
-* Browse to your Home Assistant instance.
-* Go to HACS > Integrations > Custom Repositories.
-* Add custom repository.
-  * Repository is `TheRealPSV/ha-openwebui-conversation`.
-  * Category is `Integration`.
-* Click ***Explore & Download Repositories***.
-* From the list, select OpenWebUI Conversation.
-* In the bottom right corner, click the ***Download*** button.
-* Follow the instructions on screen to complete the installation.
-
-#### Note:
-HACS does not "configure" the integration for you, You must add OpenWebUI Conversation after installing via HACS.
-
-* Browse to your Home Assistant instance.
-* Go to Settings > Devices & Services.
-* In the bottom right corner, select the ***Add Integration*** button.
-* From the list, select OpenWebUI Conversation.
-* Follow the instructions on screen to complete the setup.
-  * **Service Name** is required, but you can name it whatever you like.
-  * **Base Url** is the URL for the OpenWebUI service.
-  * **API Key** is the API key for your user, which you can find in your OpenWebUI Settings, under Account.
-  * **API Timeout** is described below under General Settings.
-  * **Verify SSL** is if requests should verify SSL certificates for HTTPS. Disable verification if you are using self signed certificates.
-  * **Additional Headers** lets you add arbitrary HTTP header name/value pairs that are sent with every request. This is useful when Open WebUI sits behind an identity-aware proxy (see [Additional Headers](#additional-headers) below). Optional.
-* Once you have added the integration, make sure you set your preferred model as described below.
-
-## Additional Headers
+### Additional Headers
 
 If your Open WebUI instance is reachable only through an authentication proxy (such as Cloudflare Access), the proxy may require its own credentials to be sent as HTTP headers with every request — for example, a Cloudflare Access service token sent as `CF-Access-Client-Id` and `CF-Access-Client-Secret`.
 
@@ -76,7 +49,7 @@ The headers are generic key/value pairs, so they also work for any other authent
 
 You can edit the headers later by selecting **Reconfigure** on the integration.
 
-## Options
+### Options
 Options for OpenWebUI Conversation can be set via the user interface, by taking the following steps:
 
 * Browse to your Home Assistant instance.
@@ -114,8 +87,13 @@ Options related to performing a web search with OpenWebUI. The agent will perfor
 
 To enable web search in OpenWebUI, see [OpenWebUI's documentation on Web Search][openwebui-search].
 
+## Additional functionality for OpenWebUI
+The direct conversation is not working at the moment. The usage of a session ID and the usage of tool calls can be enabled, but the server side processing is not working.
+There is an idea to use an agent for this (https://github.com/open-webui/open-webui/discussions/23610 ), but the status at the moment of writing is unclear. 
+
+
 ## Attributions:
-This integration is based on the [hass-ollama-conversation][hass-ollama-conversation] repo.
+This integration is based on the [ha-openwebui-conversation][ha-openwebui-conversation] repo.
 
 ***
 

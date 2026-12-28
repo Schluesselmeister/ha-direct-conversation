@@ -23,7 +23,7 @@ from homeassistant.util import ulid
 from markdown_it import MarkdownIt
 from mdit_plain.renderer import RendererPlain
 
-from .api import OpenWebUIApiClient
+from .api import ConversationApiClient
 from .const import (
     LOGGER,
     DO_SEARCH_INTENT,
@@ -32,12 +32,15 @@ from .const import (
     CONF_TIMEOUT,
     CONF_MODEL,
     CONF_LANGUAGE_CODE,
+    CONF_MODEL_PARAMETERS,
     CONF_SEARCH_ENABLED,
     CONF_SEARCH_SENTENCES,
     CONF_SEARCH_RESULT_PREFIX,
     CONF_STRIP_MARKDOWN,
+    CONF_USE_SESSION_ID,
     CONF_VERIFY_SSL,
     CONF_HEADERS,
+    CONF_USE_MODEL_TOOLS,
     DEFAULT_TIMEOUT,
     DEFAULT_MODEL,
     DEFAULT_LANGUAGE_CODE,
@@ -46,6 +49,9 @@ from .const import (
     DEFAULT_SEARCH_RESULT_PREFIX,
     DEFAULT_STRIP_MARKDOWN,
     DEFAULT_VERIFY_SSL,
+    DEFAULT_USE_SESSION_ID,
+    DEFAULT_USE_MODEL_TOOLS,
+    MODEL_TOOLIDS
 )
 from .exceptions import ApiCommError, ApiJsonError, ApiTimeoutError
 from .message import Message
@@ -70,7 +76,7 @@ class OpenWebUIAgent(conversation.ConversationEntity):
         self.hass = hass
         self.entry = entry
         self.timeout = entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)
-        self.client = OpenWebUIApiClient(
+        self.client = ConversationApiClient(
             base_url=entry.data[CONF_BASE_URL],
             api_key=entry.data[CONF_API_KEY],
             timeout=entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
@@ -99,6 +105,12 @@ class OpenWebUIAgent(conversation.ConversationEntity):
             CONF_STRIP_MARKDOWN, DEFAULT_STRIP_MARKDOWN
         )
         self.markdown_parser = MarkdownIt(renderer_cls=RendererPlain)
+        self.use_session_id = entry.options.get(
+            CONF_USE_SESSION_ID, DEFAULT_USE_SESSION_ID
+        )
+        self.use_model_tools = entry.options.get(
+            CONF_USE_MODEL_TOOLS, DEFAULT_USE_MODEL_TOOLS
+        )
 
     @property
     def supported_languages(self) -> list[str] | Literal["*"]:
@@ -181,9 +193,13 @@ class OpenWebUIAgent(conversation.ConversationEntity):
                 len(self.history.get(conversation_id, [])),
             )
 
+            session_id = None
+            if self.use_session_id:
+                session_id = conversation_id
+                
             try:
                 response = await self.query(
-                    prompt, conversation_history, should_search
+                    prompt, conversation_history, should_search, session_id
                 )
             except (ApiCommError, ApiJsonError, ApiTimeoutError) as err:
                 LOGGER.error("Error generating prompt: %s (cause: %s)", err, err.__cause__)
@@ -241,7 +257,7 @@ class OpenWebUIAgent(conversation.ConversationEntity):
 
         return conversation_result
 
-    async def query(self, prompt: str, history: list[Message], search: bool) -> any:
+    async def query(self, prompt: str, history: list[Message], search: bool, session_id: str) -> any:
         """Process a sentence."""
         model = self.entry.options.get(CONF_MODEL, DEFAULT_MODEL)
 
@@ -253,9 +269,15 @@ class OpenWebUIAgent(conversation.ConversationEntity):
         payload = {
             "model": model,
             "messages": message_list,
-            "stream": False,
+            "stream": True,
             "features": {"web_search": search},
         }
+
+        if self.entry.options[CONF_MODEL_PARAMETERS].get(MODEL_TOOLIDS, None) is not None and self.use_model_tools:
+            payload["tool_ids"] = self.entry.options[CONF_MODEL_PARAMETERS][MODEL_TOOLIDS]
+
+        if session_id is not None:
+            payload["session_id"] = session_id
 
         LOGGER.debug("Prompt for %s: %s", model, prompt)
         LOGGER.debug("Request payload: %s", payload)

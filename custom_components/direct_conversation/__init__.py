@@ -8,7 +8,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .api import OpenWebUIApiClient
+from . import hot_reload
+
+from .api import ConversationApiClient
 from .const import (
     DOMAIN,
     CONF_BASE_URL,
@@ -19,7 +21,7 @@ from .const import (
     DEFAULT_TIMEOUT,
     DEFAULT_VERIFY_SSL,
 )
-from .coordinator import OpenWebUIDataUpdateCoordinator
+from .coordinator import ConversationDataUpdateCoordinator
 from .exceptions import ApiClientError
 
 PLATFORMS = (
@@ -31,7 +33,8 @@ PLATFORMS = (
 # https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up OpenWebUI conversation using UI."""
-    client = OpenWebUIApiClient(
+    hot_reload.async_register(hass)
+    client = ConversationApiClient(
         base_url=entry.data[CONF_BASE_URL],
         api_key=entry.data[CONF_API_KEY],
         timeout=entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
@@ -40,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         extra_headers=entry.data.get(CONF_HEADERS),
     )
 
-    coordinator = OpenWebUIDataUpdateCoordinator(hass, client)
+    coordinator = ConversationDataUpdateCoordinator(hass, client)
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
     await coordinator.async_config_entry_first_refresh()
@@ -54,18 +57,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    await hot_reload.async_setup_entry_done(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload OpenWebUI conversation."""
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        return False
-    if DOMAIN in hass.data:
-        hass.data[DOMAIN].pop(entry.entry_id, None)
-        if not hass.data[DOMAIN]:
-            hass.data.pop(DOMAIN)
-    return True
+    if ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+#        if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+#            return False
+        if DOMAIN in hass.data:
+            hass.data[DOMAIN].pop(entry.entry_id, None)
+            if not hass.data[DOMAIN]:
+                hass.data.pop(DOMAIN)
+        hot_reload.unload_entry_done(hass, entry)
+    return ok
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:

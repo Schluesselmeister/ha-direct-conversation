@@ -1,0 +1,20 @@
+{
+  "domain": "conversation_conversation",
+  "name": "Direct Conversation",
+  "codeowners": [
+    "@Schluesselmeister"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "conversation"
+  ],
+  "documentation": "https://github.com/Schluesselmeister/ha-direct-conversation#options",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Schluesselmeister/ha-direct-conversation/issues",
+  "requirements": [
+    "markdown-it-py==4.2.0",
+    "mdit-plain==1.0.1"
+  ],
+  "version": "v0.0.1"
+}

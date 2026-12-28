@@ -1,4 +1,4 @@
-"""OpenWebUI API Client."""
+"""API Client."""
 
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ def _headers_to_dict(headers: list[dict[str, str]] | None) -> dict[str, str]:
     return result
 
 
-class OpenWebUIApiClient:
-    """OpenWebUI API Client."""
+class ConversationApiClient:
+    """API Client."""
 
     def __init__(
         self,

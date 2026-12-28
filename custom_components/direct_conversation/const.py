@@ -4,8 +4,8 @@ from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)
 
-NAME = "OpenWebUI Conversation"
-DOMAIN = "openwebui_conversation"
+NAME = "Direct Conversation"
+DOMAIN = "direct_conversation"
 
 DO_SEARCH_INTENT = "DoSearch"
 
@@ -23,8 +23,10 @@ CONF_SEARCH_RESULT_PREFIX = "search_result_prefix"
 CONF_STRIP_MARKDOWN = "strip_markdown"
 CONF_VERIFY_SSL = "verify_ssl"
 CONF_HEADERS = "headers"
+CONF_USE_SESSION_ID = "use_session_id"
+CONF_USE_MODEL_TOOLS = "use_model_tools"
 
-DEFAULT_SERVICE_NAME = "OpenWebUI"
+DEFAULT_SERVICE_NAME = "DirectConversation"
 DEFAULT_BASE_URL = "http://openwebui.homeassistant.local"
 DEFAULT_TIMEOUT = 60
 DEFAULT_MODEL = "llama2:latest"
@@ -35,3 +37,11 @@ search [the web | the internet] for {query}"""
 DEFAULT_SEARCH_RESULT_PREFIX = "Based on a search of the internet: "
 DEFAULT_STRIP_MARKDOWN = False
 DEFAULT_VERIFY_SSL = True
+DEFAULT_USE_SESSION_ID = True
+DEFAULT_USE_MODEL_TOOLS = True
+
+# constants related to the model parametes like tools, knowledge etc.
+CONF_MODEL_PARAMETERS = "model_parameters"
+MODEL_TOOLIDS = "model_toolids"
+MODEL_KNOWLEDGE = "model_knowledge"
+MODEL_FILTER = "model_filter"

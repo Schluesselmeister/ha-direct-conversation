@@ -11,13 +11,13 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
 )
 
-from .api import OpenWebUIApiClient
+from .api import ConversationApiClient
 from .const import DOMAIN, LOGGER
 from .exceptions import ApiClientError
 
 
 # https://developers.home-assistant.io/docs/integration_fetching_data#coordinated-single-api-poll-for-data-for-all-entities
-class OpenWebUIDataUpdateCoordinator(DataUpdateCoordinator):
+class ConversationDataUpdateCoordinator(DataUpdateCoordinator):
     """Class to manage fetching data from the API."""
 
     config_entry: ConfigEntry
@@ -25,7 +25,7 @@ class OpenWebUIDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(
         self,
         hass: HomeAssistant,
-        client: OpenWebUIApiClient,
+        client: ConversationApiClient,
     ) -> None:
         """Initialize."""
         self.client = client
