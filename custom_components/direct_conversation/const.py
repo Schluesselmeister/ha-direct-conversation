@@ -27,7 +27,7 @@ CONF_USE_SESSION_ID = "use_session_id"
 CONF_USE_MODEL_TOOLS = "use_model_tools"
 
 DEFAULT_SERVICE_NAME = "DirectConversation"
-DEFAULT_BASE_URL = "http://openwebui.homeassistant.local"
+DEFAULT_BASE_URL = "http://provider.homeassistant.local"
 DEFAULT_TIMEOUT = 60
 DEFAULT_MODEL = "llama2:latest"
 DEFAULT_LANGUAGE_CODE = "en"

@@ -1,4 +1,4 @@
-"""Custom integration to integrate openwebui_conversation with Home Assistant."""
+"""Custom integration to integrate direct_conversation with Home Assistant."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ PLATFORMS = (
 
 # https://developers.home-assistant.io/docs/config_entries_index/#setting-up-an-entry
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up OpenWebUI conversation using UI."""
+    """Set up Provider conversation using UI."""
     hot_reload.async_register(hass)
     client = ConversationApiClient(
         base_url=entry.data[CONF_BASE_URL],
@@ -51,7 +51,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         response = await client.async_get_heartbeat()
         if not response:
-            raise ApiClientError("Invalid OpenWebUI server")
+            raise ApiClientError("Invalid Provider server")
     except ApiClientError as err:
         raise ConfigEntryNotReady(err) from err
 
@@ -62,7 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload OpenWebUI conversation."""
+    """Unload direct conversation."""
     if ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
 #        if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
 #            return False
@@ -75,6 +75,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload OpenWebUI conversation."""
+    """Reload direct conversation."""
     await async_unload_entry(hass, entry)
     await async_setup_entry(hass, entry)

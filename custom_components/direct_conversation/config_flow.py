@@ -1,4 +1,4 @@
-"""Adds config flow for OpenWebUI."""
+"""Adds config flow for Direct Conversation."""
 
 from __future__ import annotations
 
@@ -152,7 +152,7 @@ DEFAULT_OPTIONS = types.MappingProxyType(
 
 
 class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for OpenWebUI Conversation."""
+    """Handle a config flow for Direct Conversation."""
 
     VERSION = 1
 
@@ -168,7 +168,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
         response = await client.async_get_heartbeat()
         if not response:
-            raise vol.Invalid("Invalid OpenWebUI server")
+            raise vol.Invalid("Invalid Provider server")
 
     def _build_data_and_options(
         self, user_input: dict[str, Any]
@@ -209,10 +209,10 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except vol.Invalid:
             errors["base"] = "invalid_url"
         except ApiTimeoutError as exception:
-            LOGGER.warning("Timeout connecting to OpenWebUI: %s", exception)
+            LOGGER.warning("Timeout connecting to Provider: %s", exception)
             errors["base"] = "timeout_connect"
         except ApiCommError as exception:
-            LOGGER.warning("Could not connect to OpenWebUI: %s", exception)
+            LOGGER.warning("Could not connect to Provider: %s", exception)
             errors["base"] = "cannot_connect"
         except ApiClientError as exception:
             LOGGER.exception("Unexpected exception: %s", exception)
@@ -220,7 +220,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         else:
             data, options = self._build_data_and_options(user_input)
             return self.async_create_entry(
-                title=f"OpenWebUI - {user_input[CONF_SERVICE_NAME]}",
+                title=f"Provider - {user_input[CONF_SERVICE_NAME]}",
                 data=data,
                 options=options,
             )
@@ -259,10 +259,10 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         except vol.Invalid:
             errors["base"] = "invalid_url"
         except ApiTimeoutError as exception:
-            LOGGER.warning("Timeout connecting to OpenWebUI: %s", exception)
+            LOGGER.warning("Timeout connecting to Provider: %s", exception)
             errors["base"] = "timeout_connect"
         except ApiCommError as exception:
-            LOGGER.warning("Could not connect to OpenWebUI: %s", exception)
+            LOGGER.warning("Could not connect to Provider: %s", exception)
             errors["base"] = "cannot_connect"
         except ApiClientError as exception:
             LOGGER.exception("Unexpected exception: %s", exception)
@@ -271,7 +271,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data, options = self._build_data_and_options(user_input)
             return self.async_update_reload_and_abort(
                 entry,
-                title=f"OpenWebUI - {user_input[CONF_SERVICE_NAME]}",
+                title=f"Provider - {user_input[CONF_SERVICE_NAME]}",
                 data=data,
                 options=options,
                 reason="reconfigure_successful",
@@ -288,11 +288,11 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         config_entry: config_entries.ConfigEntry,
     ) -> config_entries.OptionsFlow:
         """Create the options flow."""
-        return OpenWebUIOptionsFlow(config_entry)
+        return ProviderOptionsFlow(config_entry)
 
 
-class OpenWebUIOptionsFlow(config_entries.OptionsFlow):
-    """OpenWebUI config flow options handler."""
+class ProviderOptionsFlow(config_entries.OptionsFlow):
+    """Provider config flow options handler."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         """Initialize options flow."""
@@ -313,7 +313,7 @@ class OpenWebUIOptionsFlow(config_entries.OptionsFlow):
             self.options.update(user_input)
             return self.async_create_entry(title="", data=self.options)
 
-        schema = openwebui_schema_general_config(self.options)
+        schema = provider_schema_general_config(self.options)
         return self.async_show_form(
             step_id="general_config", data_schema=vol.Schema(schema)
         )
@@ -353,7 +353,7 @@ class OpenWebUIOptionsFlow(config_entries.OptionsFlow):
         self.temp_config_data = model_parameters # store temporarily until the options are set permanently.
 
     
-        schema = openwebui_schema_model_config(
+        schema = provider_schema_model_config(
             self.options, [model["id"] for model in models]
         )
         return self.async_show_form(
@@ -368,13 +368,13 @@ class OpenWebUIOptionsFlow(config_entries.OptionsFlow):
             self.options.update(user_input)
             return self.async_create_entry(title="", data=self.options)
 
-        schema = openwebui_schema_search_config(self.options)
+        schema = provider_schema_search_config(self.options)
         return self.async_show_form(
             step_id="search_config", data_schema=vol.Schema(schema)
         )
 
 
-def openwebui_schema_general_config(options: MappingProxyType[str, Any]) -> dict:
+def provider_schema_general_config(options: MappingProxyType[str, Any]) -> dict:
     """Return a schema for general config."""
     if not options:
         options = DEFAULT_OPTIONS
@@ -404,7 +404,7 @@ def openwebui_schema_general_config(options: MappingProxyType[str, Any]) -> dict
         ): BooleanSelector(BooleanSelectorConfig())
     }
 
-def openwebui_schema_model_config(
+def provider_schema_model_config(
     options: MappingProxyType[str, Any], MODELS: []
 ) -> dict:
     """Return a schema for model config."""
@@ -453,7 +453,7 @@ def openwebui_schema_model_config(
         ): BooleanSelector(BooleanSelectorConfig())
     }
 
-def openwebui_schema_search_config(options: MappingProxyType[str, Any]) -> dict:
+def provider_schema_search_config(options: MappingProxyType[str, Any]) -> dict:
     """Return a schema for search config."""
     if not options:
         options = DEFAULT_OPTIONS

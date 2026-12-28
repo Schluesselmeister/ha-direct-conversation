@@ -1,5 +1,5 @@
 {
-  "domain": "conversation_conversation",
+  "domain": "direct_conversation",
   "name": "Direct Conversation",
   "codeowners": [
     "@Schluesselmeister"
