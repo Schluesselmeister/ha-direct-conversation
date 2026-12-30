@@ -368,14 +368,6 @@ class ProviderOptionsFlow(config_entries.OptionsFlow):
             LOGGER.exception("Unexpected exception: %s", exception)
             models = []
 
-#        model_parameters = {}
-#        for model in models:
-#            model_parameter = {}
-#            model_parameter[MODEL_TOOLIDS] = model['info']['meta']['toolIds']
-#            model_parameter[MODEL_KNOWLEDGE] = model['info']['meta']['knowledge']
-#            model_parameter[MODEL_FILTER] = model['filters']
-#            model_parameters[model["id"]] = model_parameter
-
         self.temp_config_data = models # store temporarily until the options are set permanently.
 
     

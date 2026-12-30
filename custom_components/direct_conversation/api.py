@@ -61,9 +61,6 @@ class ConversationApiClient:
                                            url=self.provider.heart_beat_url)
         return self.provider.check_heart_beat(response)
 
-#        response = await self._api_wrapper(method="get", url=f"{self._base_url}/health")
-#        return bool(response["status"])
-
     async def async_get_models(self) -> any:
         """Get models/workspaces from the API. """
         response = await self._api_wrapper(
@@ -72,16 +69,6 @@ class ConversationApiClient:
             headers=self.provider.heart_beat_headers
         )
         return self.provider.get_models(response)
-
-#        result = await self._api_wrapper(
-#            method="get",
-#            url=f"{self._base_url}/api/models",
-#            headers={
-#                "Content-type": "application/json; charset=UTF-8",
-#                "Authorization": f"Bearer {self._api_key}",
-#            }
-#        )
-#        return result["data"]
 
     async def async_generate(
         self,
