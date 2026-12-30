@@ -1,6 +1,8 @@
 """Constants for openwebui_conversation."""
 
+from __future__ import annotations
 from logging import Logger, getLogger
+import enum
 
 LOGGER: Logger = getLogger(__package__)
 
@@ -10,6 +12,14 @@ DOMAIN = "direct_conversation"
 DO_SEARCH_INTENT = "DoSearch"
 
 MENU_OPTIONS = ["general_config", "model_config", "search_config"]
+
+class PROVIDERS(enum.StrEnum):
+    ANYTHINGLLM = "AnythingLLM"
+
+    @classmethod
+    def getList(cls) -> list :
+        """"Return the list of providers as strings. """
+        return [value.value for value in cls]
 
 CONF_SERVICE_NAME = "service_name"
 CONF_BASE_URL = "base_url"
@@ -25,11 +35,12 @@ CONF_VERIFY_SSL = "verify_ssl"
 CONF_HEADERS = "headers"
 CONF_USE_SESSION_ID = "use_session_id"
 CONF_USE_MODEL_TOOLS = "use_model_tools"
+CONF_PROVIDER = "provider"
 
 DEFAULT_SERVICE_NAME = "DirectConversation"
 DEFAULT_BASE_URL = "http://provider.homeassistant.local"
 DEFAULT_TIMEOUT = 60
-DEFAULT_MODEL = "llama2:latest"
+DEFAULT_MODEL = "None"
 DEFAULT_LANGUAGE_CODE = "en"
 DEFAULT_SEARCH_ENABLED = False
 DEFAULT_SEARCH_SENTENCES = """look up {query}
@@ -39,6 +50,7 @@ DEFAULT_STRIP_MARKDOWN = False
 DEFAULT_VERIFY_SSL = True
 DEFAULT_USE_SESSION_ID = True
 DEFAULT_USE_MODEL_TOOLS = True
+DEFAULT_PROVIDER = PROVIDERS.ANYTHINGLLM.value
 
 # constants related to the model parametes like tools, knowledge etc.
 CONF_MODEL_PARAMETERS = "model_parameters"

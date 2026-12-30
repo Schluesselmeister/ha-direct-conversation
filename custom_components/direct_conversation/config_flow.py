@@ -47,6 +47,7 @@ from .const import (
     CONF_HEADERS,
     CONF_USE_SESSION_ID,
     CONF_USE_MODEL_TOOLS,
+    CONF_PROVIDER,
     DEFAULT_SERVICE_NAME,
     DEFAULT_BASE_URL,
     DEFAULT_TIMEOUT,
@@ -59,9 +60,11 @@ from .const import (
     DEFAULT_VERIFY_SSL,
     DEFAULT_USE_SESSION_ID,
     DEFAULT_USE_MODEL_TOOLS,
+    DEFAULT_PROVIDER,
     MODEL_TOOLIDS,
     MODEL_FILTER,
-    MODEL_KNOWLEDGE
+    MODEL_KNOWLEDGE,
+    PROVIDERS
 )
 from .exceptions import ApiClientError, ApiCommError, ApiTimeoutError
 
@@ -92,6 +95,23 @@ def conversation_user_data_schema(
             vol.Required(
                 CONF_SERVICE_NAME,
                 default=defaults.get(CONF_SERVICE_NAME, DEFAULT_SERVICE_NAME),
+            ): str,
+            vol.Required(
+                CONF_PROVIDER,
+                description={"suggested_value": defaults.get(CONF_PROVIDER, DEFAULT_PROVIDER)},
+                default=DEFAULT_PROVIDER,
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=PROVIDERS.getList(),
+                    mode=SelectSelectorMode.DROPDOWN,
+                    custom_value=True,
+                    translation_key=CONF_PROVIDER,
+                    sort=True,
+                )
+            ),
+            vol.Required(
+                CONF_PROVIDER,
+                default=defaults.get(CONF_PROVIDER, DEFAULT_PROVIDER),
             ): str,
             vol.Required(
                 CONF_BASE_URL,
@@ -147,6 +167,7 @@ DEFAULT_OPTIONS = types.MappingProxyType(
         CONF_SEARCH_RESULT_PREFIX: DEFAULT_SEARCH_RESULT_PREFIX,
         CONF_STRIP_MARKDOWN: DEFAULT_STRIP_MARKDOWN,
         CONF_USE_SESSION_ID: DEFAULT_USE_SESSION_ID,
+        CONF_PROVIDER: DEFAULT_PROVIDER
     }
 )
 
@@ -159,6 +180,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _test_connection(self, user_input: dict[str, Any]) -> None:
         """Validate the connection and heartbeat with the supplied values."""
         client = ConversationApiClient(
+            provider=user_input[CONF_PROVIDER],
             base_url=cv.url_no_path(user_input[CONF_BASE_URL]),
             api_key=user_input[CONF_API_KEY],
             timeout=user_input[CONF_TIMEOUT],
@@ -176,6 +198,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Build the data and options dicts from user input."""
         data = {
             CONF_SERVICE_NAME: user_input[CONF_SERVICE_NAME],
+            CONF_PROVIDER: user_input[CONF_PROVIDER],
             CONF_BASE_URL: user_input[CONF_BASE_URL],
             CONF_API_KEY: user_input[CONF_API_KEY],
             CONF_HEADERS: _normalize_headers(user_input.get(CONF_HEADERS)),
@@ -239,6 +262,7 @@ class ConversationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 CONF_SERVICE_NAME: entry.data.get(
                     CONF_SERVICE_NAME, DEFAULT_SERVICE_NAME
                 ),
+                CONF_PROVIDER: entry.data.get(CONF_PROVIDER, DEFAULT_PROVIDER),
                 CONF_BASE_URL: entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL),
                 CONF_API_KEY: entry.data.get(CONF_API_KEY, ""),
                 CONF_TIMEOUT: entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
@@ -324,11 +348,14 @@ class ProviderOptionsFlow(config_entries.OptionsFlow):
         """Manage Model Settings."""
         if user_input is not None:
             self.options.update(user_input)
-            self.options[CONF_MODEL_PARAMETERS] = self.temp_config_data[self.options[CONF_MODEL]]
+            for model in self.temp_config_data:
+                if self.options[CONF_MODEL] == model.id:
+                    self.options[CONF_MODEL_PARAMETERS] = model
             return self.async_create_entry(title="", data=self.options)
 
         try:
             client = ConversationApiClient(
+                provider=self.config_entry.data[CONF_PROVIDER],
                 base_url=cv.url_no_path(self.config_entry.data[CONF_BASE_URL]),
                 api_key=self.config_entry.data[CONF_API_KEY],
                 timeout=self.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
@@ -336,25 +363,24 @@ class ProviderOptionsFlow(config_entries.OptionsFlow):
                 verify_ssl=self.options.get(CONF_VERIFY_SSL, DEFAULT_VERIFY_SSL),
                 extra_headers=self.config_entry.data.get(CONF_HEADERS),
             )
-            response = await client.async_get_models()
-            models = response["data"]
+            models = await client.async_get_models()
         except ApiClientError as exception:
             LOGGER.exception("Unexpected exception: %s", exception)
             models = []
 
-        model_parameters = {}
-        for model in models:
-            model_parameter = {}
-            model_parameter[MODEL_TOOLIDS] = model['info']['meta']['toolIds']
-            model_parameter[MODEL_KNOWLEDGE] = model['info']['meta']['knowledge']
-            model_parameter[MODEL_FILTER] = model['filters']
-            model_parameters[model["id"]] = model_parameter
+#        model_parameters = {}
+#        for model in models:
+#            model_parameter = {}
+#            model_parameter[MODEL_TOOLIDS] = model['info']['meta']['toolIds']
+#            model_parameter[MODEL_KNOWLEDGE] = model['info']['meta']['knowledge']
+#            model_parameter[MODEL_FILTER] = model['filters']
+#            model_parameters[model["id"]] = model_parameter
 
-        self.temp_config_data = model_parameters # store temporarily until the options are set permanently.
+        self.temp_config_data = models # store temporarily until the options are set permanently.
 
     
         schema = provider_schema_model_config(
-            self.options, [model["id"] for model in models]
+            self.options, [model.id for model in models]
         )
         return self.async_show_form(
             step_id="model_config", data_schema=vol.Schema(schema)

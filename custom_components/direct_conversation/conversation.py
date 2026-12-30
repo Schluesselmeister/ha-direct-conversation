@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Literal
+import json
 
 from hassil import recognize
 from hassil.intents import Intents
@@ -41,6 +42,7 @@ from .const import (
     CONF_VERIFY_SSL,
     CONF_HEADERS,
     CONF_USE_MODEL_TOOLS,
+    CONF_PROVIDER,
     DEFAULT_TIMEOUT,
     DEFAULT_MODEL,
     DEFAULT_LANGUAGE_CODE,
@@ -60,14 +62,14 @@ from .message import Message
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> bool:
-    """Set up OpenWebUI Conversation Agent from a config entry."""
-    agent = OpenWebUIAgent(hass, entry)
+    """Set up Conversation Agent from a config entry."""
+    agent = ConversationAgent(hass, entry)
     async_add_entities([agent])
     return True
 
 
-class OpenWebUIAgent(conversation.ConversationEntity):
-    """OpenWebUI conversation agent."""
+class ConversationAgent(conversation.ConversationEntity):
+    """The conversation agent."""
 
     _attr_has_entity_name = True
 
@@ -77,6 +79,7 @@ class OpenWebUIAgent(conversation.ConversationEntity):
         self.entry = entry
         self.timeout = entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)
         self.client = ConversationApiClient(
+            provider=entry.data[CONF_PROVIDER],
             base_url=entry.data[CONF_BASE_URL],
             api_key=entry.data[CONF_API_KEY],
             timeout=entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),
@@ -222,7 +225,10 @@ class OpenWebUIAgent(conversation.ConversationEntity):
                     response=intent_response, conversation_id=conversation_id
                 )
             else:
-                response_data = response["choices"][0]["message"].get("content") or ""
+                # parse the response and extract the message
+                response_data = self.client.provider.extract_message(response)
+
+#                response_data = response["choices"][0]["message"].get("content") or ""
                 if self.strip_markdown:
                     response_data = self.markdown_parser.render(response_data)
                 if should_search:
@@ -259,32 +265,40 @@ class OpenWebUIAgent(conversation.ConversationEntity):
 
     async def query(self, prompt: str, history: list[Message], search: bool, session_id: str) -> any:
         """Process a sentence."""
-        model = self.entry.options.get(CONF_MODEL, DEFAULT_MODEL)
+        model = self.entry.options[CONF_MODEL_PARAMETERS] # all needed information of the model.
 
-        message_list = [{"role": x.role, "content": x.message} for x in history]
-        message_list.append({"role": "user", "content": prompt})
+        request = self.client.provider.generate_conversation_request(model, session_id, prompt) # History is a server functionality.
 
-        LOGGER.debug("Sending %d messages to OpenWebUI (model=%s)", len(message_list), model)
+        LOGGER.debug("Prompt for %s: %s", model.name, prompt) # but prompt is ignored at the moment.
+        LOGGER.debug("Request payload: %s", json.dumps(request))
 
-        payload = {
-            "model": model,
-            "messages": message_list,
-            "stream": True,
-            "features": {"web_search": search},
-        }
-
-        if self.entry.options[CONF_MODEL_PARAMETERS].get(MODEL_TOOLIDS, None) is not None and self.use_model_tools:
-            payload["tool_ids"] = self.entry.options[CONF_MODEL_PARAMETERS][MODEL_TOOLIDS]
-
-        if session_id is not None:
-            payload["session_id"] = session_id
-
-        LOGGER.debug("Prompt for %s: %s", model, prompt)
-        LOGGER.debug("Request payload: %s", payload)
-
-        result = await self.client.async_generate(payload)
-
+        result = await self.client.async_generate(request)
         return result
+
+#        model = self.entry.options.get(CONF_MODEL, DEFAULT_MODEL)
+
+#        message_list = [{"role": x.role, "content": x.message} for x in history]
+#        message_list.append({"role": "user", "content": prompt})
+
+#        LOGGER.debug("Sending %d messages to OpenWebUI (model=%s)", len(message_list), model)
+
+#        payload = {
+#            "model": model,
+#            "messages": message_list,
+#            "stream": True,
+#            "features": {"web_search": search},
+#        }
+
+#        if self.entry.options[CONF_MODEL_PARAMETERS].get(MODEL_TOOLIDS, None) is not None and self.use_model_tools:
+#            payload["tool_ids"] = self.entry.options[CONF_MODEL_PARAMETERS][MODEL_TOOLIDS]
+
+#        if session_id is not None:
+#            payload["session_id"] = session_id
+
+#        LOGGER.debug("Prompt for %s: %s", model, prompt)
+#        LOGGER.debug("Request payload: %s", payload)
+
+
 
     async def _async_entry_update_listener(
         self, hass: HomeAssistant, entry: ConfigEntry

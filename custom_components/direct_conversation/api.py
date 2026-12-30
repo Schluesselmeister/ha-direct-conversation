@@ -10,7 +10,12 @@ import aiohttp
 import async_timeout
 
 from .exceptions import ApiClientError, ApiCommError, ApiJsonError, ApiTimeoutError
+from .const import (
+    LOGGER,
+    PROVIDERS
+    )
 
+from .providers import ProviderInfo
 
 def _headers_to_dict(headers: list[dict[str, str]] | None) -> dict[str, str]:
     """Convert a list of name/value header dicts to a dict, dropping empty names."""
@@ -32,6 +37,7 @@ class ConversationApiClient:
 
     def __init__(
         self,
+        provider: str,
         base_url: str,
         api_key: str,
         timeout: int,
@@ -46,36 +52,47 @@ class ConversationApiClient:
         self._verify_ssl = verify_ssl
         self._session = session
         self._extra_headers = _headers_to_dict(extra_headers)
+        self.provider = ProviderInfo.get_provider(provider, base_url.rstrip("/"), api_key)        
 
     async def async_get_heartbeat(self) -> bool:
         """Get heartbeat from the API."""
-        response = await self._api_wrapper(method="get", url=f"{self._base_url}/health")
-        return bool(response["status"])
+        response = await self._api_wrapper(method="get",
+                                           headers=self.provider.heart_beat_headers,
+                                           url=self.provider.heart_beat_url)
+        return self.provider.check_heart_beat(response)
+
+#        response = await self._api_wrapper(method="get", url=f"{self._base_url}/health")
+#        return bool(response["status"])
 
     async def async_get_models(self) -> any:
-        """Get models from the API."""
-        return await self._api_wrapper(
+        """Get models/workspaces from the API. """
+        response = await self._api_wrapper(
             method="get",
-            url=f"{self._base_url}/api/models",
-            headers={
-                "Content-type": "application/json; charset=UTF-8",
-                "Authorization": f"Bearer {self._api_key}",
-            },
+            url=self.provider.query_model_url,
+            headers=self.provider.heart_beat_headers
         )
+        return self.provider.get_models(response)
+
+#        result = await self._api_wrapper(
+#            method="get",
+#            url=f"{self._base_url}/api/models",
+#            headers={
+#                "Content-type": "application/json; charset=UTF-8",
+#                "Authorization": f"Bearer {self._api_key}",
+#            }
+#        )
+#        return result["data"]
 
     async def async_generate(
         self,
-        data: dict | None = None,
+        request: dict
     ) -> any:
         """Generate a completion from the API."""
         return await self._api_wrapper(
             method="post",
-            url=f"{self._base_url}/api/chat/completions",
-            data=data,
-            headers={
-                "Content-type": "application/json; charset=UTF-8",
-                "Authorization": f"Bearer {self._api_key}",
-            },
+            url=request["url"],
+            data=request["data"],
+            headers=request["headers"]
         )
 
     async def _api_wrapper(

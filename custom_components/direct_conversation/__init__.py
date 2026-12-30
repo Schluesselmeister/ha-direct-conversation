@@ -18,6 +18,7 @@ from .const import (
     CONF_TIMEOUT,
     CONF_VERIFY_SSL,
     CONF_HEADERS,
+    CONF_PROVIDER,
     DEFAULT_TIMEOUT,
     DEFAULT_VERIFY_SSL,
 )
@@ -35,6 +36,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Provider conversation using UI."""
     hot_reload.async_register(hass)
     client = ConversationApiClient(
+        provider=entry.data[CONF_PROVIDER],
         base_url=entry.data[CONF_BASE_URL],
         api_key=entry.data[CONF_API_KEY],
         timeout=entry.options.get(CONF_TIMEOUT, DEFAULT_TIMEOUT),

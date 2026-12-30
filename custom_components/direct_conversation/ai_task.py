@@ -16,7 +16,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util.json import json_loads
 
 from .const import CONF_MODEL, DEFAULT_MODEL, DOMAIN, LOGGER
-from .coordinator import OpenWebUIDataUpdateCoordinator
+from .coordinator import ConversationDataUpdateCoordinator
 from .exceptions import ApiCommError, ApiJsonError, ApiTimeoutError
 
 PARALLEL_UPDATES = 0
@@ -27,8 +27,8 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up OpenWebUI AI Task entities from a config entry."""
-    coordinator: OpenWebUIDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
+    """Set up Conversation AI Task entities from a config entry."""
+    coordinator: ConversationDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([OpenWebUITaskEntity(entry, coordinator)])
 
 
