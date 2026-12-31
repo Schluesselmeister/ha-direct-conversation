@@ -372,7 +372,7 @@ class ProviderOptionsFlow(config_entries.OptionsFlow):
 
     
         schema = provider_schema_model_config(
-            self.options, [model.id for model in models]
+            self.options, [model["identifier"] for model in models]
         )
         return self.async_show_form(
             step_id="model_config", data_schema=vol.Schema(schema)

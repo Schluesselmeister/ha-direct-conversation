@@ -108,12 +108,12 @@ class ConversationAgent(conversation.ConversationEntity):
             CONF_STRIP_MARKDOWN, DEFAULT_STRIP_MARKDOWN
         )
         self.markdown_parser = MarkdownIt(renderer_cls=RendererPlain)
-        self.use_session_id = entry.options.get(
+        self._use_session_id = entry.options.get(
             CONF_USE_SESSION_ID, DEFAULT_USE_SESSION_ID
         )
-        self.use_model_tools = entry.options.get(
-            CONF_USE_MODEL_TOOLS, DEFAULT_USE_MODEL_TOOLS
-        )
+#        self._use_model_tools = entry.options.get(
+#            CONF_USE_MODEL_TOOLS, DEFAULT_USE_MODEL_TOOLS
+#        )
 
     @property
     def supported_languages(self) -> list[str] | Literal["*"]:
@@ -167,6 +167,10 @@ class ConversationAgent(conversation.ConversationEntity):
         conversation_id = user_input.conversation_id or ulid.ulid()
         conversation_history: list[Message] = []
 
+        # get the calling device/id
+        LOGGER.debug("Device ID of caller: " + str(user_input.device_id))
+        LOGGER.debug("Satellite ID of the caller: " + str(user_input.satellite_id))
+
         with async_get_chat_log(self.hass, user_input) as chat_log:
             conversation_id = chat_log.conversation_id or user_input.conversation_id or ulid.ulid()
 
@@ -197,7 +201,7 @@ class ConversationAgent(conversation.ConversationEntity):
             )
 
             session_id = None
-            if self.use_session_id:
+            if self._use_session_id:
                 session_id = conversation_id
                 
             try:
@@ -269,7 +273,7 @@ class ConversationAgent(conversation.ConversationEntity):
 
         request = self.client.provider.generate_conversation_request(model, session_id, prompt) # History is a server functionality.
 
-        LOGGER.debug("Prompt for %s: %s", model.name, prompt) # but prompt is ignored at the moment.
+        LOGGER.debug("Prompt for %s: %s", model["name"], prompt) # but prompt is ignored at the moment.
         LOGGER.debug("Request payload: %s", json.dumps(request))
 
         result = await self.client.async_generate(request)
